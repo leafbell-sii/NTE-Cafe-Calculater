@@ -77,7 +77,7 @@ export function foodCoefOf(priceSum: number, trend: TrendBonus, foodCount: numbe
   return (priceSum + foodCount * b.priceAdd + trend.mul) * (1 + b.priceMul) + trend.add;
 }
 
-/** 최종 수익. 트렌드 계수는 태그 트렌드면 판매가 곱연산을 받고, 그 외는 곱연산 뒤에 더한다. */
+/** 최종 수익. 트렌드 계수는 태그·과일 트렌드면 판매가 곱연산을 받고, 재료 트렌드는 곱연산 뒤에 더한다. */
 export function revenueOf(
   priceSum: number,
   trendSum: TrendBonus,
@@ -119,12 +119,12 @@ export interface FoodLine {
   food: Food;
   price: number;
   priceAdd: number;
-  /** 판매가 곱연산을 받는 트렌드 계수 (태그 트렌드) */
+  /** 판매가 곱연산을 받는 트렌드 계수 (태그·과일 트렌드) */
   trendMul: number;
   /** 가격 + 판매가 합연산 + trendMul */
   subtotal: number;
   priceMul: number;
-  /** 판매가 곱연산 뒤에 더해지는 트렌드 계수 (과일·재료 트렌드) */
+  /** 판매가 곱연산 뒤에 더해지는 트렌드 계수 (재료 트렌드) */
   trendAdd: number;
   coef: number;
 }

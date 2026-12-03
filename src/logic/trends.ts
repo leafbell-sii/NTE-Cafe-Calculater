@@ -64,8 +64,8 @@ export function trendCoef(trend: Trend, constants: Constants): number {
 
 /**
  * 트렌드 계수. 판매가 곱연산 버프의 적용 여부로 나눈다.
- * - mul: 판매가 곱연산 버프가 곱해지는 몫 (태그 트렌드, 인게임 확인)
- * - add: 곱연산 뒤에 더해지는 몫 (재료 트렌드 인게임 확인, 과일 트렌드는 미확인 → 재료와 동일 처리)
+ * - mul: 판매가 곱연산 버프가 곱해지는 몫 (태그·과일 트렌드)
+ * - add: 곱연산 뒤에 더해지는 몫 (재료 트렌드)
  */
 export interface TrendBonus {
   mul: number;
@@ -78,7 +78,7 @@ export const addTrend = (a: TrendBonus, b: TrendBonus): TrendBonus => ({ mul: a.
 
 /** 판매가 곱연산 버프가 트렌드 계수에도 적용되는 트렌드인지 */
 export function trendIsMultiplied(trend: Trend): boolean {
-  return trend.kind === 'tag';
+  return trend.kind === 'tag' || trend.kind === 'group';
 }
 
 /** 음식에 적용되는 트렌드 계수 (미적용 시 0) */
