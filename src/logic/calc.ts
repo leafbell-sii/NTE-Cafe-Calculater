@@ -150,8 +150,11 @@ export interface Receipt {
   trafficCoef: number;
   foods: FoodLine[];
   totalFoodCoef: number;
+  /** 인기도 미적용 기본 매출 (총 음식 계수 × 유동인구 계수) */
+  baseRevenue: number;
   popularity: number;
   popularityCoef: number;
+  /** 인기도 적용 매출 (기본 매출 × 최종 인기도 계수) */
   revenue: number;
   /** 식재료 소모 감소량 합 */
   reduce: number;
@@ -203,8 +206,9 @@ export function calculate({ menu, ingredients, staff, trend, popularity, maneki 
     };
   });
   const totalFoodCoef = foods.reduce((s, f) => s + f.coef, 0);
+  const baseRevenue = totalFoodCoef * trafficCoef;
   const popularityCoef = 1 + popularity;
-  const revenue = totalFoodCoef * trafficCoef * popularityCoef;
+  const revenue = baseRevenue * popularityCoef;
 
   // 식재료: M(A) = 메뉴 전체 소모 개수 합, ingredients.json 순서
   const uses = new Map<string, number>();
@@ -227,6 +231,7 @@ export function calculate({ menu, ingredients, staff, trend, popularity, maneki 
     trafficCoef,
     foods,
     totalFoodCoef,
+    baseRevenue,
     popularity,
     popularityCoef,
     revenue,

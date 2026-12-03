@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { Food, GameData, Staff, Tag, Trend } from '../types';
 import { calculate, type Receipt, type SortBy } from '../logic/calc';
+import { characterOrderMap, compareCharacter, groupByGrade } from '../logic/characters';
 import { swapLines } from '../logic/optimize';
 import { trendHits } from '../logic/trends';
 import { fmt2, pct2 } from '../format';
@@ -12,11 +13,13 @@ interface Props {
   trend: Trend;
   popularity: number;
   maneki: boolean;
-  /** 최적화 정렬 기준. 순위 비율·차이도 이 값 기준 (수동 모드는 매출) */
+  /** 최적화 정렬 기준. 순위 비율·차이도 이 값 기준 (기본: 순수익) */
   sortBy?: SortBy;
   menu: Food[];
   staff: Staff[];
   rank?: number;
+  /** 카드 안에 표시할 최적화 메타 정보 (예: "14명 중 10명 선택 · 74ms") */
+  meta?: string;
   alternatives?: Staff[][];
   featured?: boolean;
   /** 처음엔 한 줄 요약으로 접어 둠 */
@@ -34,7 +37,6 @@ const TAG_CLASS: Record<Tag, string> = { '메인 메뉴': 'tag-main', 디저트:
 
 export const staffLabel = (s: Staff) => `${s.character.name} Lv${s.level}`;
 
-const SORT_LABEL: Record<SortBy, string> = { revenue: '매출', net: '순수익' };
 const scoreOf = (r: Receipt, sortBy: SortBy) => (sortBy === 'net' ? r.net : r.revenue);
 
 export function ResultCard({
@@ -42,26 +44,35 @@ export function ResultCard({
   trend,
   popularity,
   maneki,
-  sortBy = 'revenue',
+  sortBy = 'net',
   menu,
   staff,
   rank,
+  meta,
   alternatives = [],
   featured,
   collapsible,
   base,
 }: Props) {
+  const sortedStaff = useMemo(
+    () => [...staff].sort((a, b) => compareCharacter(a.character, b.character)),
+    [staff],
+  );
+  const staffGroups = useMemo(() => groupByGrade(staff, (s) => s.character), [staff]);
   const receipt = useMemo(
-    () => calculate({ menu, ingredients: data.ingredients, staff, trend, popularity, maneki, constants: data.constants }),
-    [menu, staff, trend, popularity, maneki, data],
+    () =>
+      calculate({ menu, ingredients: data.ingredients, staff: sortedStaff, trend, popularity, maneki, constants: data.constants }),
+    [menu, sortedStaff, trend, popularity, maneki, data],
   );
   const score = scoreOf(receipt, sortBy);
   const [showAlt, setShowAlt] = useState(false);
   const [open, setOpen] = useState(!collapsible);
-  const order = useMemo(() => new Map(data.characters.map((c, i) => [c.id, i])), [data]);
+  const [showMoneyDetail, setShowMoneyDetail] = useState(false);
+  const sortedMenu = useMemo(() => [...menu].sort((a, b) => a.price - b.price), [menu]);
+  const order = useMemo(() => characterOrderMap(data.characters), [data]);
   const lines = useMemo(
-    () => (showAlt ? swapLines(staff, alternatives, order) : []),
-    [showAlt, staff, alternatives, order],
+    () => (showAlt ? swapLines(sortedStaff, alternatives, order) : []),
+    [showAlt, sortedStaff, alternatives, order],
   );
 
   const Tag = rank === undefined ? 'div' : 'li';
@@ -85,69 +96,99 @@ export function ResultCard({
     );
   }
 
+  const hasHeader = rank !== undefined || meta || share !== undefined || collapsible;
+
   return (
     <Tag className={featured ? 'card featured' : 'card'}>
-      <div className="card-top">
-        {rank !== undefined && <span className="rank">{rank}위</span>}
-        <div className="revenue">
-          <span className="revenue-num">{fmt2(score)}</span>
-          <span className="revenue-unit">폰즈/시간 {SORT_LABEL[sortBy]}</span>
+      {hasHeader && (
+        <div className="card-top">
+          {rank !== undefined && <span className="rank">{rank}위</span>}
+          <div className="card-top-right">
+            {meta && <span className="card-meta">{meta}</span>}
+            {share !== undefined && <span className="share">{pct2(share)}</span>}
+            {collapsible && (
+              <button className="collapse-btn" aria-expanded onClick={() => setOpen(false)} aria-label="접기">
+                ▾
+              </button>
+            )}
+          </div>
         </div>
-        {share !== undefined && <span className="share">{pct2(share)}</span>}
-        {collapsible && (
-          <button className="collapse-btn" aria-expanded onClick={() => setOpen(false)} aria-label="접기">
-            ▾
+      )}
+
+      <div className="money-stack">
+        <div className="money-primary">
+          <span className="revenue-num">{fmt2(receipt.baseRevenue)}</span>
+          <span className="revenue-unit">폰즈/시간 매출</span>
+          <button
+            type="button"
+            className="money-toggle"
+            aria-expanded={showMoneyDetail}
+            aria-label={showMoneyDetail ? '인기도 적용 매출·식재료·순수익 접기' : '인기도 적용 매출·식재료·순수익 펼치기'}
+            onClick={() => setShowMoneyDetail((v) => !v)}
+          >
+            {showMoneyDetail ? '접기 ▾' : '상세 ▸'}
           </button>
+        </div>
+        {showMoneyDetail && (
+          <dl className="money-rows">
+            <div className="money-row">
+              <dt>인기도 적용 매출</dt>
+              <dd className="num">{fmt2(receipt.revenue)}</dd>
+            </div>
+            <div className="money-row neg">
+              <dt>식재료</dt>
+              <dd className="num">−{fmt2(receipt.ingredientCost)}</dd>
+            </div>
+            <div className="money-row pos">
+              <dt>순수익</dt>
+              <dd className="num">{fmt2(receipt.net)}</dd>
+            </div>
+          </dl>
         )}
       </div>
 
-      <p className="money-line">
-        <span>
-          매출 <b>{fmt2(receipt.revenue)}</b>
-        </span>
-        <span className="neg">
-          식재료 <b>−{fmt2(receipt.ingredientCost)}</b>
-        </span>
-        <span className="pos">
-          순수익 <b>{fmt2(receipt.net)}</b>
-        </span>
-      </p>
-
-      <div className="card-section">
-        <h3>메뉴</h3>
-        <ul className="chips">
-          {menu.length === 0 && <li className="chip muted">없음</li>}
-          {menu.map((f) => (
-            <li key={f.id} className={`chip food ${TAG_CLASS[f.tag]}`}>
-              <span className="chip-name">{f.name}</span>
-              <span className="chip-sub">
-                <span className="chip-tag">{f.tag}</span> · <span className="num">{f.price}</span>
-                <TrendMark trend={trend} food={f} />
-              </span>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      <div className="card-section">
-        <h3>직원 {staff.length > 0 && <span className="count">{staff.length}명</span>}</h3>
-        {staff.length === 0 ? (
-          <ul className="chips">
-            <li className="chip muted">없음</li>
-          </ul>
-        ) : (
-          <ul className="avatars">
-            {staff.map((s) => (
-              <li key={s.character.id} className="avatar" title={staffLabel(s)}>
-                <span className="avatar-img">
-                  <Portrait id={s.character.id} name={s.character.name} />
-                  <span className="avatar-lv">{s.level}</span>
+      <div className="card-body">
+        <div className="card-section menu-section">
+          <h3>메뉴</h3>
+          <ul className="chips menu-list">
+            {sortedMenu.length === 0 && <li className="chip muted">없음</li>}
+            {sortedMenu.map((f) => (
+              <li key={f.id} className={`chip food ${TAG_CLASS[f.tag]}`}>
+                <span className="chip-name">{f.name}</span>
+                <span className="chip-sub">
+                  <span className="chip-tag">{f.tag}</span> · <span className="num">{f.price}</span>
+                  <TrendMark trend={trend} food={f} />
                 </span>
-                <span className="avatar-name">{s.character.name}</span>
               </li>
             ))}
           </ul>
-        )}
+        </div>
+
+        <div className="card-section staff-section">
+          <h3>직원 {staff.length > 0 && <span className="count">{staff.length}명</span>}</h3>
+          {staff.length === 0 ? (
+            <ul className="chips">
+              <li className="chip muted">없음</li>
+            </ul>
+          ) : (
+            <div className="staff-groups">
+              {staffGroups.map((g) => (
+                <div key={g.grade} className="staff-group">
+                  <h4 className={`grade-head grade-${g.grade}`}>{g.label}</h4>
+                  <ul className="staff-cards">
+                    {g.items.map((s) => (
+                      <li key={s.character.id} className="staff-card" title={staffLabel(s)}>
+                        <Portrait id={s.character.id} name={s.character.name} />
+                        <span className="staff-card-name">{s.character.name}</span>
+                        <span className="staff-card-lv">Lv{s.level}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
       <div className="card-actions">
@@ -190,8 +231,12 @@ function RowDiff({ menu, staff, base }: { menu: Food[]; staff: Staff[]; base: No
   const items = [
     ...diff(base.menu, menu, fid).map((f) => ({ k: `m-${f.id}`, out: true, cls: TAG_CLASS[f.tag], text: f.name })),
     ...diff(menu, base.menu, fid).map((f) => ({ k: `m+${f.id}`, out: false, cls: TAG_CLASS[f.tag], text: f.name })),
-    ...diff(base.staff, staff, sid).map((s) => ({ k: `s-${s.character.id}`, out: true, cls: '', text: staffLabel(s) })),
-    ...diff(staff, base.staff, sid).map((s) => ({ k: `s+${s.character.id}`, out: false, cls: '', text: staffLabel(s) })),
+    ...diff(base.staff, staff, sid)
+      .sort((a, b) => compareCharacter(a.character, b.character))
+      .map((s) => ({ k: `s-${s.character.id}`, out: true, cls: '', text: staffLabel(s) })),
+    ...diff(staff, base.staff, sid)
+      .sort((a, b) => compareCharacter(a.character, b.character))
+      .map((s) => ({ k: `s+${s.character.id}`, out: false, cls: '', text: staffLabel(s) })),
   ];
   if (items.length === 0) return <>1위와 같은 구성</>;
   return (

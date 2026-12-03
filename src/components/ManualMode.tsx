@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import type { GameData, Staff, Trend } from '../types';
+import { groupByGrade } from '../logic/characters';
 import { ResultCard } from './ResultCard';
 import { LevelSelect } from './LevelSelect';
 import { Portrait } from './Portrait';
@@ -49,6 +50,7 @@ export function ManualMode({ data, trend, popularity, maneki, onExit }: Props) {
     [staffIds, levels, data],
   );
 
+  const charGroups = useMemo(() => groupByGrade(data.characters, (c) => c), [data]);
   const setAt = <T,>(arr: T[], i: number, v: T) => arr.map((x, j) => (j === i ? v : x));
 
   return (
@@ -103,10 +105,14 @@ export function ManualMode({ data, trend, popularity, maneki, onExit }: Props) {
                       onChange={(e) => setStaffIds(setAt(staffIds, i, e.target.value))}
                     >
                       <option value="">— 비움 —</option>
-                      {data.characters.map((ch) => (
-                        <option key={ch.id} value={ch.id} disabled={ch.id !== id && staffIds.includes(ch.id)}>
-                          {ch.name}
-                        </option>
+                      {charGroups.map((g) => (
+                        <optgroup key={g.grade} label={g.label}>
+                          {g.items.map((ch) => (
+                            <option key={ch.id} value={ch.id} disabled={ch.id !== id && staffIds.includes(ch.id)}>
+                              {ch.name}
+                            </option>
+                          ))}
+                        </optgroup>
                       ))}
                     </select>
                   </div>

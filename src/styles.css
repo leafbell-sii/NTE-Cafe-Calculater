@@ -366,37 +366,6 @@ select optgroup {
   margin-left: auto;
 }
 
-/* 세그먼트 컨트롤 (정렬 기준) */
-.segmented {
-  display: inline-flex;
-  padding: 3px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-}
-.segmented button {
-  height: 30px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--text-2);
-  font-size: 14px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background var(--fast),
-    color var(--fast);
-}
-.segmented button:hover {
-  color: var(--text);
-}
-.segmented button[aria-pressed='true'] {
-  background: var(--primary);
-  color: var(--on-primary);
-}
-
 /* 버튼 */
 .row-actions {
   display: flex;
@@ -562,6 +531,37 @@ select optgroup {
   color: var(--text-3);
   font-size: 15px;
   font-weight: 600;
+}
+
+/* 캐릭터 등급 그룹 (A급 / S급(상시) / S급) */
+.grade-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.grade-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin-bottom: 6px;
+}
+.grade-head::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+.grade-A {
+  color: var(--secondary);
+}
+.grade-S-standard {
+  color: var(--trend);
+}
+.grade-S {
+  color: var(--primary);
 }
 
 /* 캐릭터 타일 */
@@ -788,12 +788,20 @@ select optgroup {
 
 .card-top {
   display: flex;
-  align-items: flex-start;
-  gap: 14px;
+  align-items: center;
+  gap: 8px 12px;
+  flex-wrap: wrap;
 }
-.featured .card-top {
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--border);
+.card-top-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.card-meta {
+  color: var(--text-3);
+  font-size: 12px;
+  white-space: nowrap;
 }
 .rank {
   flex: none;
@@ -806,41 +814,18 @@ select optgroup {
   white-space: nowrap;
 }
 .featured .rank {
-  margin-top: 8px;
   background: var(--primary-soft);
   color: var(--primary);
   border: 1px solid color-mix(in srgb, var(--primary) 50%, transparent);
 }
-.revenue {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.revenue-num {
-  font-size: 24px;
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-}
-.featured .revenue-num {
-  font-size: clamp(32px, 8vw, 44px);
-  line-height: 1.05;
-}
-.revenue-unit {
-  margin-top: 4px;
-  color: var(--text-2);
-  font-size: 13px;
-}
 .share {
-  margin-left: auto;
   color: var(--primary);
   font-size: 15px;
   font-weight: 600;
   white-space: nowrap;
 }
 .featured .share {
-  font-size: 18px;
-  margin-top: 6px;
+  font-size: 16px;
 }
 .collapse-btn {
   border: 0;
@@ -856,35 +841,105 @@ select optgroup {
   color: var(--text);
 }
 
-/* 매출 · 식재료 · 순수익 요약 */
-.money-line {
+/* 폰즈/시간 매출 · 인기도 적용 매출 · 식재료 · 순수익 세로 요약 */
+.money-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.featured .money-stack {
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+.money-primary {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.revenue-num {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+.featured .revenue-num {
+  font-size: clamp(24px, 5vw, 30px);
+  line-height: 1.1;
+}
+.revenue-unit {
+  color: var(--text-2);
+  font-size: 14px;
+  font-weight: 500;
+}
+.money-toggle {
+  align-self: center;
+  height: 24px;
+  padding: 0 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-3);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color var(--fast),
+    color var(--fast),
+    background var(--fast);
+}
+.money-toggle:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: var(--surface);
+}
+.money-rows {
   margin: 0;
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px 0;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 340px;
+}
+.money-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
   color: var(--text-2);
-  font-size: 13px;
+  font-size: 15px;
 }
-.money-line > span + span::before {
-  content: '·';
-  margin: 0 10px;
-  color: var(--text-3);
+.money-row dt {
+  font-weight: 500;
 }
-.money-line b {
+.money-row dd {
+  margin: 0;
   color: var(--text);
-  font-family: var(--font-num);
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
+  font-size: 17px;
+  font-weight: 700;
 }
-.money-line .neg,
-.money-line .neg b {
+.featured .money-row {
+  font-size: 16px;
+}
+.featured .money-row dd {
+  font-size: 18px;
+}
+.money-row.neg,
+.money-row.neg dd {
   color: var(--negative);
 }
-.money-line .pos,
-.money-line .pos b {
+.money-row.pos,
+.money-row.pos dd {
   color: var(--positive);
 }
 
+.card-body {
+  display: grid;
+  grid-template-columns: minmax(200px, 1fr) minmax(0, 1.35fr);
+  gap: 16px 20px;
+  align-items: start;
+}
 .card-section h3 {
   font-size: 13px;
   font-weight: 600;
@@ -904,6 +959,13 @@ select optgroup {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+.menu-list {
+  flex-direction: column;
+  flex-wrap: nowrap;
+}
+.menu-list .chip.food {
+  width: 100%;
 }
 .chip {
   padding: 6px 12px;
@@ -956,58 +1018,60 @@ select optgroup {
   font-size: 0.85em;
 }
 
-/* 직원 아바타 */
-.avatars {
+/* 직원 위젯 카드 (등급별 분리 · 2열 그리드) */
+.staff-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.staff-cards {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 8px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
-.avatar {
-  width: 56px;
+.staff-card {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 10px;
+  min-width: 0;
+  padding: 6px 10px 6px 8px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border);
+  background: var(--surface);
 }
-.avatar-img {
-  position: relative;
+.card:not(.featured) .staff-card {
+  background: var(--surface-2);
 }
-.avatar .portrait {
-  width: 44px;
-  height: 44px;
+.staff-card .portrait {
+  width: 36px;
+  height: 36px;
   border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--sunken);
 }
-.avatar-name {
-  max-width: 100%;
-  font-size: 12px;
+.staff-card-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: var(--text-2);
 }
-.avatar-lv {
-  position: absolute;
-  top: -2px;
-  right: -4px;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 4px;
+.staff-card-lv {
+  flex: none;
+  padding: 2px 7px;
   border-radius: 999px;
-  border: 2px solid var(--surface-2);
-  background: var(--secondary);
-  color: var(--on-secondary);
-  font-size: 10px;
+  background: var(--secondary-soft);
+  color: var(--secondary);
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
   font-weight: 700;
-  line-height: 14px;
-  text-align: center;
-}
-.card:not(.featured) .avatar-lv {
-  border-color: var(--surface);
 }
 
 /* 대체 가능 직원 */
@@ -1316,6 +1380,12 @@ select:focus-visible {
 @container app (max-width: 567px) {
   .card.featured {
     padding: 16px;
+  }
+  .card-body {
+    grid-template-columns: 1fr;
+  }
+  .money-rows {
+    max-width: 100%;
   }
   .row-btn {
     flex-wrap: wrap;

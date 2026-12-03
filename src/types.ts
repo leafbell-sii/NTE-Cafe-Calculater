@@ -36,9 +36,15 @@ export interface SkillEffect {
   condition?: Condition;
 }
 
+export const CHARACTER_GRADES = ['A', 'S-standard', 'S'] as const;
+export type CharacterGrade = (typeof CHARACTER_GRADES)[number];
+
 export interface Character {
   id: string;
   name: string;
+  grade: CharacterGrade;
+  /** 동일 등급 내 표시 순서 (1부터 시작) */
+  order: number;
   skillName: string;
   effects: SkillEffect[];
   skillText: string[];

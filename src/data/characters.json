@@ -2,6 +2,8 @@
   {
     "id": "sakiri",
     "name": "사키리",
+    "grade": "S-standard",
+    "order": 1,
     "skillName": "근면의 대가",
     "effects": [
       { "level": 1, "kind": "priceAdd", "value": 0.12 },
@@ -20,6 +22,8 @@
   {
     "id": "lacrimosa",
     "name": "라크리모사",
+    "grade": "S",
+    "order": 2,
     "skillName": "토마토 셰프",
     "effects": [
       { "level": 1, "kind": "priceMul", "value": 0.01, "condition": { "type": "tagCount", "tag": "디저트", "min": 1 } },
@@ -38,6 +42,8 @@
   {
     "id": "nanari",
     "name": "나나리",
+    "grade": "S",
+    "order": 1,
     "skillName": "패밀리 비즈니스",
     "effects": [
       { "level": 1, "kind": "priceAdd", "value": 0.2, "condition": { "type": "tagCount", "tag": "메인 메뉴", "min": 1 } },
@@ -56,6 +62,8 @@
   {
     "id": "mint",
     "name": "민트",
+    "grade": "A",
+    "order": 1,
     "skillName": "민트 토네이도",
     "effects": [
       { "level": 1, "kind": "priceAdd", "value": 0.12 },
@@ -74,6 +82,8 @@
   {
     "id": "baekjang",
     "name": "백장",
+    "grade": "S-standard",
+    "order": 3,
     "skillName": "승승장구",
     "effects": [
       { "level": 1, "kind": "trafficAdd", "value": 18 },
@@ -92,6 +102,8 @@
   {
     "id": "daffodil",
     "name": "다포딜",
+    "grade": "S-standard",
+    "order": 2,
     "skillName": "환대의 기술",
     "effects": [
       { "level": 1, "kind": "trafficAdd", "value": 18 },
@@ -110,6 +122,8 @@
   {
     "id": "skia",
     "name": "스키아",
+    "grade": "A",
+    "order": 6,
     "skillName": "중간 관리자",
     "effects": [
       { "level": 1, "kind": "trafficAdd", "value": 18 },
@@ -128,6 +142,8 @@
   {
     "id": "edgar",
     "name": "에드가",
+    "grade": "A",
+    "order": 3,
     "skillName": "지식의 발현",
     "effects": [
       { "level": 1, "kind": "trafficAdd", "value": 18 },
@@ -147,6 +163,8 @@
   {
     "id": "shinku",
     "name": "신쿠",
+    "grade": "S",
+    "order": 3,
     "skillName": "가끔씩 월급루팡",
     "effects": [
       { "level": 1, "kind": "priceAdd", "value": 0.3, "condition": { "type": "tagCount", "tag": "음료", "min": 3 } },
@@ -166,6 +184,8 @@
   {
     "id": "rinko",
     "name": "링코",
+    "grade": "S",
+    "order": 5,
     "skillName": "주방의 마법",
     "effects": [
       { "level": 1, "kind": "trafficAdd", "value": 18 },
@@ -185,6 +205,8 @@
   {
     "id": "akane-rin",
     "name": "아카네 린",
+    "grade": "S",
+    "order": 6,
     "skillName": "바텐더 스페셜",
     "effects": [
       { "level": 1, "kind": "trafficAdd", "value": 18 },
@@ -204,6 +226,8 @@
   {
     "id": "umitsuki",
     "name": "우미츠키",
+    "grade": "A",
+    "order": 5,
     "skillName": "직무 적합",
     "effects": [
       { "level": 1, "kind": "priceAdd", "value": 0.12 },
@@ -222,6 +246,8 @@
   {
     "id": "haniel",
     "name": "하니엘",
+    "grade": "A",
+    "order": 4,
     "skillName": "알바 마스터",
     "effects": [
       { "level": 1, "kind": "priceAdd", "value": 0.12 },
@@ -241,6 +267,8 @@
   {
     "id": "adler",
     "name": "아들러",
+    "grade": "A",
+    "order": 2,
     "skillName": "커피 마스터",
     "effects": [
       { "level": 1, "kind": "priceAdd", "value": 0.12 },
@@ -259,6 +287,8 @@
   {
     "id": "chiz",
     "name": "치즈",
+    "grade": "S-standard",
+    "order": 4,
     "skillName": "홀 매니저",
     "effects": [
       { "level": 1, "kind": "trafficAdd", "value": 18 },
@@ -277,6 +307,8 @@
   {
     "id": "iroi",
     "name": "일로이",
+    "grade": "S",
+    "order": 4,
     "skillName": "어서 오세요!",
     "effects": [
       { "level": 1, "kind": "trafficAdd", "value": 18 },

@@ -4,7 +4,7 @@ import ingredientsJson from './ingredients.json';
 import charactersJson from './characters.json';
 import trendsJson from './trends.json';
 import constantsJson from './constants.json';
-import { EFFECT_KINDS, TAGS, type GameData } from '../types';
+import { CHARACTER_GRADES, EFFECT_KINDS, TAGS, type GameData } from '../types';
 
 const nonNeg = z.number().min(0, '0 이상이어야 합니다');
 const tagSchema = z.enum(TAGS);
@@ -37,6 +37,8 @@ const effectSchema = z.object({
 const characterSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
+  grade: z.enum(CHARACTER_GRADES),
+  order: z.number().int().min(1),
   skillName: z.string(),
   effects: z.array(effectSchema),
   skillText: z.array(z.string()),
