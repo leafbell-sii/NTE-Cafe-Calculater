@@ -24,5 +24,5 @@ export function Portrait({ id, name, className }: Props) {
       </span>
     );
   }
-  return <img className={cls} src={src} alt="" width={40} height={48} loading="lazy" decoding="async" />;
+  return <img className={cls} src={src} alt="" width={40} height={48} />;
 }

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Food, GameData, Staff, Tag, Trend } from '../types';
 import { calculate, type Receipt, type SortBy } from '../logic/calc';
 import { characterOrderMap, compareCharacter, groupByGrade } from '../logic/characters';
@@ -26,6 +26,8 @@ interface Props {
   collapsible?: boolean;
   /** 접힌 행에서 차이를 보여줄 기준(1위) 조합 */
   base?: { menu: Food[]; staff: Staff[]; score: number };
+  /** 바뀌면 접힌 카드의 펼침 상태를 초기화한다 */
+  resetKey?: string;
 }
 
 const diff = <T,>(a: T[], b: T[], key: (x: T) => string) => {
@@ -53,6 +55,7 @@ export function ResultCard({
   featured,
   collapsible,
   base,
+  resetKey,
 }: Props) {
   const sortedStaff = useMemo(
     () => [...staff].sort((a, b) => compareCharacter(a.character, b.character)),
@@ -68,6 +71,10 @@ export function ResultCard({
   const [showAlt, setShowAlt] = useState(false);
   const [open, setOpen] = useState(!collapsible);
   const [showMoneyDetail, setShowMoneyDetail] = useState(false);
+
+  useEffect(() => {
+    if (collapsible) setOpen(false);
+  }, [collapsible, resetKey]);
   const sortedMenu = useMemo(() => [...menu].sort((a, b) => a.price - b.price), [menu]);
   const order = useMemo(() => characterOrderMap(data.characters), [data]);
   const lines = useMemo(

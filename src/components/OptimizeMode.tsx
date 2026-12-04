@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GameData, Staff, Trend } from '../types';
-import { optimize } from '../logic/optimize';
+import type { OptimizeOutput } from '../logic/optimize';
+import { OptimizeWorkerClient } from '../logic/optimizeClient';
 import { groupByGrade } from '../logic/characters';
 import { ResultCard } from './ResultCard';
 import { LevelSelect } from './LevelSelect';
@@ -14,8 +15,19 @@ interface Props {
   maneki: boolean;
 }
 
+interface ResultSnapshot {
+  output: OptimizeOutput;
+  trend: Trend;
+  popularity: number;
+  maneki: boolean;
+  ownedCount: number;
+  inputKey: string;
+}
+
 const INITIAL = 5;
 const STEP = 10;
+/** 이 시간 이상 계산이 길어질 때만 은은한 계산 중 표시를 켠다 */
+const SLOW_INDICATOR_MS = 150;
 
 export function OptimizeMode({ data, trend, popularity, maneki }: Props) {
   const max = data.constants.maxSkillLevel;
@@ -30,7 +42,6 @@ export function OptimizeMode({ data, trend, popularity, maneki }: Props) {
     () => Object.fromEntries(ids.map((id) => [id, max])),
     idMap(ids, isLevel(max), max),
   );
-  const [shown, setShown] = useState(INITIAL);
 
   const staff: Staff[] = useMemo(
     () => data.characters.filter((c) => owned[c.id]).map((c) => ({ character: c, level: levels[c.id] })),
@@ -39,17 +50,36 @@ export function OptimizeMode({ data, trend, popularity, maneki }: Props) {
 
   // 입력이 바뀌면 처음 5개로 되돌림
   const inputKey = `${trend.id}|${popularity}|${maneki}|${staff.map((s) => `${s.character.id}:${s.level}`).join(',')}`;
-  const [lastKey, setLastKey] = useState(inputKey);
-  if (lastKey !== inputKey) {
-    setLastKey(inputKey);
-    setShown(INITIAL);
-  }
+  const [shownState, setShownState] = useState<{ key: string; count: number }>({ key: inputKey, count: INITIAL });
+  const shown = shownState.key === inputKey ? shownState.count : INITIAL;
 
   // 표시 개수 + 다음 「더 보기」 분량 (SPEC 6.2)
   const k = shown + STEP;
-  const { groups, stats } = useMemo(
-    () =>
-      optimize({
+
+  const clientRef = useRef<OptimizeWorkerClient | null>(null);
+  const [snapshot, setSnapshot] = useState<ResultSnapshot | null>(null);
+  const [computing, setComputing] = useState(false);
+
+  useEffect(() => {
+    const client = new OptimizeWorkerClient();
+    clientRef.current = client;
+    return () => {
+      client.dispose();
+      clientRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    const client = clientRef.current;
+    if (!client) return;
+
+    let active = true;
+    const timer = window.setTimeout(() => {
+      if (active) setComputing(true);
+    }, SLOW_INDICATOR_MS);
+
+    client.run(
+      {
         foods: data.foods,
         ingredients: data.ingredients,
         sortBy: 'net',
@@ -59,16 +89,45 @@ export function OptimizeMode({ data, trend, popularity, maneki }: Props) {
         maneki,
         constants: data.constants,
         k,
-      }),
-    [data, staff, trend, popularity, maneki, k],
-  );
-  const visible = groups.slice(0, shown);
+      },
+      (output) => {
+        if (!active) return;
+        window.clearTimeout(timer);
+        setComputing(false);
+        setSnapshot({
+          output,
+          trend,
+          popularity,
+          maneki,
+          ownedCount: staff.length,
+          inputKey,
+        });
+      },
+      (err) => {
+        if (!active) return;
+        window.clearTimeout(timer);
+        setComputing(false);
+        console.error('[최적화]', err);
+      },
+    );
+
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [data, staff, trend, popularity, maneki, k, inputKey]);
+
   const ownedCount = staff.length;
-  const metaText = `${
-    ownedCount > data.constants.maxStaff
-      ? `${ownedCount}명 중 ${data.constants.maxStaff}명 선택`
-      : `보유 ${ownedCount}명 전원 배치`
-  } · ${stats.elapsedMs.toFixed(0)}ms`;
+  const groups = snapshot?.output.groups ?? [];
+  const activeShown = snapshot && snapshot.inputKey === inputKey ? shown : INITIAL;
+  const visible = groups.slice(0, activeShown);
+  const metaText = snapshot
+    ? `${
+        snapshot.ownedCount > data.constants.maxStaff
+          ? `${snapshot.ownedCount}명 중 ${data.constants.maxStaff}명 선택`
+          : `보유 ${snapshot.ownedCount}명 전원 배치`
+      } · ${snapshot.output.stats.elapsedMs.toFixed(0)}ms`
+    : undefined;
 
   const charGroups = useMemo(() => groupByGrade(data.characters, (c) => c), [data]);
   const setAll = (v: boolean) => setOwned(Object.fromEntries(data.characters.map((c) => [c.id, v])));
@@ -130,18 +189,18 @@ export function OptimizeMode({ data, trend, popularity, maneki }: Props) {
         </section>
       </aside>
 
-      <section className="results" aria-live="polite">
-        {visible.length === 0 ? (
+      <section className={computing ? 'results computing' : 'results'} aria-live="polite" aria-busy={computing}>
+        {snapshot === null ? null : visible.length === 0 ? (
           <p className="empty">결과가 없습니다.</p>
         ) : (
           <ol className="result-list">
             {visible.map((g, i) => (
               <ResultCard
-                key={`${g.menuIdx.join('-')}|${g.score}`}
+                key={i}
                 data={data}
-                trend={trend}
-                popularity={popularity}
-                maneki={maneki}
+                trend={snapshot.trend}
+                popularity={snapshot.popularity}
+                maneki={snapshot.maneki}
                 sortBy="net"
                 rank={g.rank}
                 meta={i === 0 ? metaText : undefined}
@@ -151,13 +210,14 @@ export function OptimizeMode({ data, trend, popularity, maneki }: Props) {
                 featured={i === 0}
                 collapsible={i > 0}
                 base={i > 0 ? groups[0] : undefined}
+                resetKey={snapshot.inputKey}
               />
             ))}
           </ol>
         )}
-        {groups.length > shown && (
-          <button className="more-btn" onClick={() => setShown(shown + STEP)}>
-            더 보기 (+{Math.min(STEP, groups.length - shown)})
+        {snapshot !== null && groups.length > activeShown && (
+          <button className="more-btn" onClick={() => setShownState({ key: inputKey, count: shown + STEP })}>
+            더 보기 (+{Math.min(STEP, groups.length - activeShown)})
           </button>
         )}
       </section>
