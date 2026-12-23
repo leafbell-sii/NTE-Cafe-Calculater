@@ -324,5 +324,26 @@
       "일로이가 배치된 가게의 식재료 소모 속도가 1% 감소한다.",
       "일로이가 배치된 가게의 유동인구가 27P 증가한다."
     ]
+  },
+  {
+    "id": "nitsa",
+    "name": "니샤",
+    "grade": "S",
+    "order": 7,
+    "skillName": "네 손의 조율",
+    "effects": [
+      { "level": 1, "kind": "trafficAdd", "value": 18 },
+      { "level": 2, "kind": "ingredientReduce", "value": 0.01 },
+      { "level": 3, "kind": "trafficAdd", "value": 18 },
+      { "level": 4, "kind": "ingredientReduce", "value": 0.01 },
+      { "level": 5, "kind": "trafficAdd", "value": 27 }
+    ],
+    "skillText": [
+      "니샤가 배치된 가게의 유동인구가 18P 증가한다.",
+      "니샤가 배치된 가게의 식재료 소모속도가 1% 감소한다.",
+      "니샤가 배치된 가게의 유동인구가 18P 증가한다.",
+      "니샤가 배치된 가게의 식재료 소모속도가 1% 감소한다.",
+      "니샤가 배치된 가게의 유동인구가 27P 증가한다."
+    ]
   }
 ]

@@ -6,34 +6,41 @@ const loaded = loadGameData();
 if (!loaded.ok) throw new Error(JSON.stringify(loaded.errors));
 const { characters } = loaded.data;
 
-describe('캐릭터 등급별 분리 및 정렬', () => {
-  it('A급, S급(상시), S급이 지정된 순서대로 분리·정렬된다', () => {
+const portraitUrls = import.meta.glob<string>('../assets/portraits/*.webp', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+});
+const portraitIds = new Set(
+  Object.keys(portraitUrls).map((path) => path.slice(path.lastIndexOf('/') + 1, -'.webp'.length)),
+);
+
+describe('캐릭터 등급별 분리·정렬 및 데이터 불변식', () => {
+  it('A급, S급(상시), S급이 지정된 순서대로 분리되고 등급 내 order가 중복 없이 오름차순 정렬된다', () => {
     const groups = groupByGrade(characters, (c) => c);
     expect(groups.map((g) => g.label)).toEqual(['A급', 'S급(상시)', 'S급']);
-    expect(groups[0].items.map((c) => c.name)).toEqual(['민트', '아들러', '에드가', '하니엘', '우미츠키', '스키아']);
-    expect(groups[1].items.map((c) => c.name)).toEqual(['사키리', '다포딜', '백장', '치즈']);
-    expect(groups[2].items.map((c) => c.name)).toEqual(['나나리', '라크리모사', '신쿠', '일로이', '링코', '아카네 린']);
+
+    const total = groups.reduce((sum, g) => sum + g.items.length, 0);
+    expect(total).toBe(characters.length);
+
+    for (const g of groups) {
+      const orders = g.items.map((c) => c.order);
+      // 중복 없음 + 오름차순 + 1부터 연속
+      expect(new Set(orders).size).toBe(orders.length);
+      expect(orders).toEqual([...orders].sort((a, b) => a - b));
+      expect(orders).toEqual(orders.map((_, i) => i + 1));
+    }
   });
 
-  it('전체 정렬(compareCharacter)도 A급 → S급(상시) → S급 순서를 따른다', () => {
-    const sorted = [...characters].sort(compareCharacter).map((c) => c.name);
-    expect(sorted).toEqual([
-      '민트',
-      '아들러',
-      '에드가',
-      '하니엘',
-      '우미츠키',
-      '스키아',
-      '사키리',
-      '다포딜',
-      '백장',
-      '치즈',
-      '나나리',
-      '라크리모사',
-      '신쿠',
-      '일로이',
-      '링코',
-      '아카네 린',
-    ]);
+  it('전체 정렬(compareCharacter)도 A급 → S급(상시) → S급 및 order 순서를 따른다', () => {
+    const groups = groupByGrade(characters, (c) => c);
+    const expected = groups.flatMap((g) => g.items.map((c) => c.id));
+    const sorted = [...characters].sort(compareCharacter).map((c) => c.id);
+    expect(sorted).toEqual(expected);
+  });
+
+  it('모든 캐릭터 id에 대응하는 초상화 파일(src/assets/portraits/{id}.webp)이 존재한다', () => {
+    const missing = characters.filter((c) => !portraitIds.has(c.id)).map((c) => c.id);
+    expect(missing).toEqual([]);
   });
 });

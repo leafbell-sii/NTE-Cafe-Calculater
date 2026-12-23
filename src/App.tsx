@@ -6,6 +6,7 @@ import { CommonInputs } from './components/CommonInputs';
 import { OptimizeMode } from './components/OptimizeMode';
 import { ManualMode } from './components/ManualMode';
 import { DataErrors } from './components/DataErrors';
+import { PatchNotesModal } from './components/PatchNotesModal';
 import { BUG_REPORT_URL } from './config';
 import { applyShareCode, buildShareUrl, copyText } from './share';
 import { nonNegNumber, oneOf, usePersistentState } from './persist';
@@ -38,6 +39,7 @@ function Calculator({ data }: { data: GameData }) {
   const trend = trends.find((t) => t.id === trendId) ?? NONE_TREND;
   // 인기도 입력칸은 자체 텍스트 상태를 가지므로 초기화 때 다시 마운트한다.
   const [inputsKey, setInputsKey] = useState(0);
+  const [patchOpen, setPatchOpen] = useState(false);
   const isDefault =
     popularity === SETTINGS_DEFAULT.popularity && maneki === SETTINGS_DEFAULT.maneki && trendId === SETTINGS_DEFAULT.trendId;
   const resetSettings = () => {
@@ -100,6 +102,9 @@ function Calculator({ data }: { data: GameData }) {
           <ShareButton />
           <ShareCodeInput />
           <ViewButton />
+          <button className="btn" onClick={() => setPatchOpen(true)}>
+            📋 패치노트
+          </button>
           {BUG_REPORT_URL && (
             <a className="btn report-btn" href={BUG_REPORT_URL} target="_blank" rel="noopener noreferrer">
               🐞 버그 제보
@@ -116,6 +121,7 @@ function Calculator({ data }: { data: GameData }) {
           </button>
         </aside>
       </main>
+      <PatchNotesModal open={patchOpen} onClose={() => setPatchOpen(false)} />
     </div>
   );
 }
