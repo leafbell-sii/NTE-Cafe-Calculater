@@ -146,16 +146,22 @@ code {
 .header {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 10px;
   padding: 14px 0 12px;
   margin-bottom: 16px;
   border-bottom: 1px solid var(--border);
 }
-.theme-btn {
+.header-actions {
   margin-left: auto;
   display: flex;
   align-items: center;
   gap: 6px;
+}
+.header-btn {
+  display: flex;
+  align-items: center;
+  gap: 5px;
   height: 32px;
   padding: 0 12px;
   border: 1px solid var(--border);
@@ -164,12 +170,13 @@ code {
   color: var(--text-2);
   font-size: 12px;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
   transition:
     border-color var(--fast),
     color var(--fast);
 }
-.theme-btn:hover {
+.header-btn:hover {
   border-color: var(--primary);
   color: var(--primary);
 }
@@ -225,16 +232,10 @@ code {
   align-items: start;
 }
 /* 컴퓨터 화면 (data-view: src/view.ts) */
-/* 좌: 설정 + 입력 / 중: 결과 / 우: 기타 */
+/* 좌: 설정+캐릭터(크게) / 우: 결과(기존 크기 유지) */
 :root[data-view='desktop'] .layout {
-  grid-template-columns: 320px minmax(0, 1fr) 200px;
-  grid-template-rows: auto 1fr;
-  grid-template-areas:
-    'settings results etc'
-    'inputs results etc';
-}
-:root[data-view='desktop'] .settings {
-  grid-area: settings;
+  grid-template-columns: minmax(340px, 1fr) clamp(460px, 57%, 736px);
+  grid-template-areas: 'inputs results';
 }
 :root[data-view='desktop'] .inputs {
   grid-area: inputs;
@@ -248,10 +249,13 @@ code {
 :root[data-view='desktop'] .results {
   grid-area: results;
 }
-:root[data-view='desktop'] .etc {
-  grid-area: etc;
-  position: sticky;
-  top: 12px;
+:root[data-view='desktop'] .settings-in-card .common-inputs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+:root[data-view='desktop'] .settings-in-card .check-row {
+  grid-column: 1 / -1;
 }
 
 .panel {
@@ -275,7 +279,11 @@ code {
 .inputs {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
+}
+.inputs-divider {
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
 }
 
 .section-head {
@@ -570,7 +578,7 @@ select optgroup {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
   gap: 8px;
 }
 .staff-grid {
@@ -1467,6 +1475,9 @@ select:focus-visible {
 .modal-body {
   padding: 16px 20px 20px;
   overflow-y: auto;
+}
+.etc-modal {
+  max-width: 360px;
 }
 .patch-list {
   display: flex;

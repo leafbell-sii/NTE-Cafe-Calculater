@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { loadGameData } from './data/load';
 import type { GameData } from './types';
 import { AVERAGE_TREND_ID, buildTrends, NONE_TREND } from './logic/trends';
@@ -40,6 +40,7 @@ function Calculator({ data }: { data: GameData }) {
   // 인기도 입력칸은 자체 텍스트 상태를 가지므로 초기화 때 다시 마운트한다.
   const [inputsKey, setInputsKey] = useState(0);
   const [patchOpen, setPatchOpen] = useState(false);
+  const [etcOpen, setEtcOpen] = useState(false);
   const isDefault =
     popularity === SETTINGS_DEFAULT.popularity && maneki === SETTINGS_DEFAULT.maneki && trendId === SETTINGS_DEFAULT.trendId;
   const resetSettings = () => {
@@ -49,6 +50,33 @@ function Calculator({ data }: { data: GameData }) {
     setInputsKey((k) => k + 1);
   };
 
+  const settingsSection = (
+    <section className="settings-in-card" aria-label="설정">
+      <div className="section-head">
+        <h2>설정</h2>
+        <button
+          className="reset-btn"
+          onClick={resetSettings}
+          disabled={isDefault}
+          title="인기도·트렌드·마네키네코를 기본값으로 되돌립니다"
+        >
+          ↺ 설정 초기화
+        </button>
+      </div>
+      <CommonInputs
+        key={inputsKey}
+        trends={trends}
+        trendId={trendId}
+        onTrend={setTrendId}
+        popularity={popularity}
+        onPopularity={setPopularity}
+        maneki={maneki}
+        onManeki={setManeki}
+        manekiTrafficMul={data.constants.manekiTrafficMul}
+      />
+    </section>
+  );
+
   return (
     <div className="app">
       <header className="header">
@@ -56,55 +84,96 @@ function Calculator({ data }: { data: GameData }) {
           <CupIcon />
         </span>
         <h1>별미 카페 계산기</h1>
-        <ThemeButton />
+        <div className="header-actions">
+          <button className="header-btn" onClick={() => setPatchOpen(true)}>
+            <span aria-hidden>📋</span> 패치노트
+          </button>
+          <button className="header-btn" onClick={() => setEtcOpen(true)}>
+            <span aria-hidden>⚙</span> 기타
+          </button>
+          <ThemeButton />
+        </div>
       </header>
 
       <main className="layout">
-        <section className="panel settings" aria-label="설정">
-          <div className="section-head">
-            <h2>설정</h2>
-            <button
-              className="reset-btn"
-              onClick={resetSettings}
-              disabled={isDefault}
-              title="인기도·트렌드·마네키네코를 기본값으로 되돌립니다"
-            >
-              ↺ 설정 초기화
-            </button>
-          </div>
-          <CommonInputs
-            key={inputsKey}
-            trends={trends}
-            trendId={trendId}
-            onTrend={setTrendId}
-            popularity={popularity}
-            onPopularity={setPopularity}
-            maneki={maneki}
-            onManeki={setManeki}
-            manekiTrafficMul={data.constants.manekiTrafficMul}
-          />
-        </section>
-
         {mode === 'optimize' ? (
-          <OptimizeMode data={data} trend={trend} popularity={popularity} maneki={maneki} />
+          <OptimizeMode
+            data={data}
+            trend={trend}
+            popularity={popularity}
+            maneki={maneki}
+            settingsSection={settingsSection}
+          />
         ) : (
           <ManualMode
             data={data}
             trend={trend}
             popularity={popularity}
             maneki={maneki}
+            settingsSection={settingsSection}
             onExit={() => setMode('optimize')}
           />
         )}
+      </main>
 
-        <aside className="panel etc" aria-label="기타">
-          <h2>기타</h2>
+      <EtcModal
+        open={etcOpen}
+        onClose={() => setEtcOpen(false)}
+        data={data}
+        mode={mode}
+        onToggleMode={() => {
+          setMode(mode === 'optimize' ? 'manual' : 'optimize');
+          setEtcOpen(false);
+        }}
+      />
+      <PatchNotesModal open={patchOpen} onClose={() => setPatchOpen(false)} />
+    </div>
+  );
+}
+
+function EtcModal({
+  open,
+  onClose,
+  data,
+  mode,
+  onToggleMode,
+}: {
+  open: boolean;
+  onClose: () => void;
+  data: GameData;
+  mode: Mode;
+  onToggleMode: () => void;
+}) {
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div
+        className="modal etc-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="etc-modal-title"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="modal-head">
+          <h2 id="etc-modal-title">⚙ 기타</h2>
+          <button className="modal-close" onClick={onClose} aria-label="기타 닫기">
+            ✕
+          </button>
+        </div>
+        <div className="modal-body etc">
           <ShareButton />
           <ShareCodeInput />
           <ViewButton />
-          <button className="btn" onClick={() => setPatchOpen(true)}>
-            📋 패치노트
-          </button>
           {BUG_REPORT_URL && (
             <a className="btn report-btn" href={BUG_REPORT_URL} target="_blank" rel="noopener noreferrer">
               🐞 버그 제보
@@ -116,12 +185,11 @@ function Calculator({ data }: { data: GameData }) {
             트렌드 계수 <b>+{data.constants.trendBonus}</b> (태그 <b>+{data.constants.tagTrendBonus.toFixed(2)}</b>)
           </p>
           {/* SPEC 3.2: 수동 모드는 눈에 띄지 않는 작은 링크로만 진입 */}
-          <button className="link-quiet" onClick={() => setMode(mode === 'optimize' ? 'manual' : 'optimize')}>
+          <button className="link-quiet" onClick={onToggleMode}>
             {mode === 'optimize' ? '수동 계산 (테스트용)' : '최적화 모드로 돌아가기'}
           </button>
-        </aside>
-      </main>
-      <PatchNotesModal open={patchOpen} onClose={() => setPatchOpen(false)} />
+        </div>
+      </div>
     </div>
   );
 }
@@ -199,7 +267,7 @@ function ViewButton() {
 function ThemeButton() {
   const { pref, theme, cycle } = useTheme();
   return (
-    <button className="theme-btn" onClick={cycle} title="테마 바꾸기 (시스템 → 다크 → 라이트)" aria-label={`테마: ${THEME_LABEL[pref]}`}>
+    <button className="header-btn theme-btn" onClick={cycle} title="테마 바꾸기 (시스템 → 다크 → 라이트)" aria-label={`테마: ${THEME_LABEL[pref]}`}>
       <span aria-hidden>{theme === 'dark' ? '☾' : '☀'}</span>
       {THEME_LABEL[pref]}
     </button>

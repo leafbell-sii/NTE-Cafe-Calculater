@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { type ReactNode, useMemo } from 'react';
 import type { GameData, Staff, Trend } from '../types';
 import { groupByGrade } from '../logic/characters';
 import { ResultCard } from './ResultCard';
@@ -11,6 +11,7 @@ interface Props {
   trend: Trend;
   popularity: number;
   maneki: boolean;
+  settingsSection: ReactNode;
   /** 최적화 모드로 돌아가기 */
   onExit: () => void;
 }
@@ -19,7 +20,7 @@ interface Props {
 const uniqueIdOf = (ids: string[]) => (v: unknown, i: number, arr: unknown[]) =>
   v === '' || (typeof v === 'string' && ids.includes(v) && arr.indexOf(v) === i);
 
-export function ManualMode({ data, trend, popularity, maneki, onExit }: Props) {
+export function ManualMode({ data, trend, popularity, maneki, settingsSection, onExit }: Props) {
   const { maxFoods, maxStaff, maxSkillLevel } = data.constants;
   const [foodIds, setFoodIds] = usePersistentState<string[]>(
     'manual.foodIds',
@@ -56,7 +57,8 @@ export function ManualMode({ data, trend, popularity, maneki, onExit }: Props) {
   return (
     <>
       <aside className="panel inputs">
-        <section>
+        {settingsSection}
+        <section className="inputs-divider">
           <div className="section-head">
             <h2>메뉴</h2>
             <span className="count">

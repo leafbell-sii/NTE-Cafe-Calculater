@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import type { GameData, Staff, Trend } from '../types';
 import type { OptimizeOutput } from '../logic/optimize';
 import { OptimizeWorkerClient } from '../logic/optimizeClient';
@@ -13,6 +13,7 @@ interface Props {
   trend: Trend;
   popularity: number;
   maneki: boolean;
+  settingsSection: ReactNode;
 }
 
 interface ResultSnapshot {
@@ -29,7 +30,7 @@ const STEP = 10;
 /** 이 시간 이상 계산이 길어질 때만 은은한 계산 중 표시를 켠다 */
 const SLOW_INDICATOR_MS = 150;
 
-export function OptimizeMode({ data, trend, popularity, maneki }: Props) {
+export function OptimizeMode({ data, trend, popularity, maneki, settingsSection }: Props) {
   const max = data.constants.maxSkillLevel;
   const ids = data.characters.map((c) => c.id);
   const [owned, setOwned] = usePersistentState<Record<string, boolean>>(
@@ -135,7 +136,8 @@ export function OptimizeMode({ data, trend, popularity, maneki }: Props) {
   return (
     <>
       <aside className="panel inputs">
-        <section>
+        {settingsSection}
+        <section className="inputs-divider">
           <div className="section-head">
             <h2>
               보유 캐릭터{' '}
