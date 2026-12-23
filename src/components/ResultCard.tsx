@@ -103,38 +103,35 @@ export function ResultCard({
     );
   }
 
-  const hasHeader = rank !== undefined || meta || share !== undefined || collapsible;
-
   return (
     <Tag className={featured ? 'card featured' : 'card'}>
-      {hasHeader && (
-        <div className="card-top">
-          {rank !== undefined && <span className="rank">{rank}위</span>}
-          <div className="card-top-right">
-            {meta && <span className="card-meta">{meta}</span>}
-            {share !== undefined && <span className="share">{pct2(share)}</span>}
-            {collapsible && (
-              <button className="collapse-btn" aria-expanded onClick={() => setOpen(false)} aria-label="접기">
-                ▾
-              </button>
-            )}
+      <div className="card-head">
+        <div className="card-head-row">
+          <div className="money-primary">
+            {rank !== undefined && <span className="rank">{rank}위</span>}
+            <span className="revenue-num">{fmt2(receipt.baseRevenue)}</span>
+            <span className="revenue-unit">폰즈/시간 매출</span>
+            <button
+              type="button"
+              className="money-toggle"
+              aria-expanded={showMoneyDetail}
+              aria-label={showMoneyDetail ? '인기도 적용 매출·식재료·순수익 접기' : '인기도 적용 매출·식재료·순수익 펼치기'}
+              onClick={() => setShowMoneyDetail((v) => !v)}
+            >
+              {showMoneyDetail ? '접기 ▾' : '상세 ▸'}
+            </button>
           </div>
-        </div>
-      )}
-
-      <div className="money-stack">
-        <div className="money-primary">
-          <span className="revenue-num">{fmt2(receipt.baseRevenue)}</span>
-          <span className="revenue-unit">폰즈/시간 매출</span>
-          <button
-            type="button"
-            className="money-toggle"
-            aria-expanded={showMoneyDetail}
-            aria-label={showMoneyDetail ? '인기도 적용 매출·식재료·순수익 접기' : '인기도 적용 매출·식재료·순수익 펼치기'}
-            onClick={() => setShowMoneyDetail((v) => !v)}
-          >
-            {showMoneyDetail ? '접기 ▾' : '상세 ▸'}
-          </button>
+          {(meta || share !== undefined || collapsible) && (
+            <div className="card-top-right">
+              {meta && <span className="card-meta">{meta}</span>}
+              {share !== undefined && <span className="share">{pct2(share)}</span>}
+              {collapsible && (
+                <button className="collapse-btn" aria-expanded onClick={() => setOpen(false)} aria-label="접기">
+                  ▾
+                </button>
+              )}
+            </div>
+          )}
         </div>
         {showMoneyDetail && (
           <dl className="money-rows">
