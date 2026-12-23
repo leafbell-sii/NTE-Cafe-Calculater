@@ -22,6 +22,12 @@
   --drink: #5cb8ff;
   --drink-soft: #15283d;
   --trend: #ffd54a;
+  --grade-s: #f5c542;
+  --grade-s-soft: #362b12;
+  --grade-s-std: #ff8c42;
+  --grade-s-std-soft: #382112;
+  --grade-a: #b084ff;
+  --grade-a-soft: #261a40;
   --positive: #5ce6a0;
   --negative: #ff5c7a;
   --glow: rgb(46 242 226 / 35%);
@@ -65,6 +71,12 @@
   --drink: #2a6594;
   --drink-soft: #deedf8;
   --trend: #8f6400;
+  --grade-s: #c68a00;
+  --grade-s-soft: #fdf2cf;
+  --grade-s-std: #d45d12;
+  --grade-s-std-soft: #fde8da;
+  --grade-a: #7c4dff;
+  --grade-a-soft: #efe8ff;
   --positive: #2a6e43;
   --negative: #c4314f;
   --glow: rgb(0 112 107 / 22%);
@@ -672,13 +684,13 @@ select optgroup {
   background: var(--border);
 }
 .grade-A {
-  color: var(--secondary);
+  color: var(--grade-a);
 }
 .grade-S-standard {
-  color: var(--trend);
+  color: var(--grade-s-std);
 }
 .grade-S {
-  color: var(--primary);
+  color: var(--grade-s);
 }
 
 /* 캐릭터 타일 */
@@ -697,57 +709,85 @@ select optgroup {
   grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
 }
 .tile {
+  --tile-accent: var(--primary);
+  --tile-accent-soft: var(--primary-soft);
   position: relative;
   border-radius: var(--r-md);
-  border: 1px solid var(--border);
+  border: 2px solid var(--border);
   background: var(--surface-2);
+  overflow: hidden;
   transition:
     background var(--fast),
-    border-color var(--fast);
+    border-color var(--fast),
+    box-shadow var(--fast);
+}
+.tile-S {
+  --tile-accent: var(--grade-s);
+  --tile-accent-soft: var(--grade-s-soft);
+}
+.tile-S-standard {
+  --tile-accent: var(--grade-s-std);
+  --tile-accent-soft: var(--grade-s-std-soft);
+}
+.tile-A {
+  --tile-accent: var(--grade-a);
+  --tile-accent-soft: var(--grade-a-soft);
 }
 .tile.on {
-  background: var(--primary-soft);
-  border-color: color-mix(in srgb, var(--primary) 45%, transparent);
+  background: var(--tile-accent-soft);
+  border-color: var(--tile-accent);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--tile-accent) 30%, transparent),
+    0 0 10px color-mix(in srgb, var(--tile-accent) 24%, transparent);
 }
 .tile:hover {
   border-color: var(--border-strong);
 }
 .tile.on:hover {
-  border-color: var(--primary);
+  border-color: var(--tile-accent);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--tile-accent) 55%, transparent),
+    0 0 14px color-mix(in srgb, var(--tile-accent) 38%, transparent);
 }
 .tile:has(input:focus-visible),
 .tile:has(.tile-picker:focus-visible) {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--tile-accent);
   outline-offset: 2px;
 }
 .tile-check {
   position: relative;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  padding: 6px 4px 5px;
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
   cursor: pointer;
   user-select: none;
 }
 .tile-check .portrait {
   width: 100%;
-  max-width: 44px;
+  max-width: none;
   height: auto;
   aspect-ratio: 5 / 6;
+  border-radius: 0;
 }
 .tile:not(.on) .portrait {
   filter: grayscale(1);
   opacity: 0.35;
 }
 .tile-name {
-  max-width: 100%;
-  font-size: 11.5px;
-  line-height: 1.25;
+  width: 100%;
+  padding: 3px 4px;
+  text-align: center;
+  font-size: 11px;
+  line-height: 1.2;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.tile.on .tile-name {
+  border-top: 1px solid color-mix(in srgb, var(--tile-accent) 35%, transparent);
 }
 .tile:not(.on) .tile-name {
   color: var(--text-3);
@@ -778,14 +818,15 @@ select optgroup {
 /* 타일 우상단 보라 레벨 배지 */
 .level-select.tile-lv {
   position: absolute;
-  top: 2px;
-  right: 2px;
+  top: 3px;
+  right: 3px;
   height: 17px;
-  padding: 0 2px;
+  padding: 0 3px;
   border: 0;
   border-radius: 999px;
   background: var(--secondary);
   color: var(--on-secondary);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 55%);
   font-size: 9.5px;
   font-weight: 700;
   line-height: 18px;

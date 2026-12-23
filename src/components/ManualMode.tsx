@@ -96,7 +96,7 @@ export function ManualMode({ data, trend, popularity, maneki, settingsSection, o
             {staffIds.map((id, i) => {
               const c = id ? data.characters.find((x) => x.id === id) : undefined;
               return (
-                <li key={i} className={c ? 'tile on' : 'tile'}>
+                <li key={i} className={c ? `tile tile-${c.grade} on` : 'tile'}>
                   <div className="tile-check">
                     <Portrait id={id || undefined} name={c ? c.name : '+'} />
                     <span className="tile-name">{c ? c.name : `직원 ${i + 1}`}</span>

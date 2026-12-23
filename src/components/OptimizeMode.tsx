@@ -193,7 +193,7 @@ export function OptimizeMode({ data, trend, popularity, maneki, settingsSection 
                     {g.items.map((c) => {
                       const on = !!owned[c.id];
                       return (
-                        <li key={c.id} className={on ? 'tile on' : 'tile'}>
+                        <li key={c.id} className={on ? `tile tile-${c.grade} on` : `tile tile-${c.grade}`}>
                           <label className="tile-check" title={[c.skillName, ...c.skillText].join('\n')}>
                             <input
                               type="checkbox"
