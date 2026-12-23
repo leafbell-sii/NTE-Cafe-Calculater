@@ -164,6 +164,12 @@ code {
   margin-bottom: 16px;
   border-bottom: 1px solid var(--border);
 }
+:root[data-view='desktop'] .header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--bg);
+}
 .header-actions {
   margin-left: auto;
   display: flex;
@@ -252,8 +258,8 @@ code {
 :root[data-view='desktop'] .inputs {
   grid-area: inputs;
   position: sticky;
-  top: 12px;
-  max-height: calc(100dvh - 100px);
+  top: 75px;
+  max-height: calc(100dvh - 99px);
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--border) transparent;
@@ -825,6 +831,22 @@ select optgroup {
   font-weight: 700;
   line-height: 18px;
   cursor: pointer;
+  transition: opacity var(--fast);
+}
+@media (hover: hover) {
+  .level-select.tile-lv {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .tile:hover .level-select.tile-lv,
+  .tile:focus-within .level-select.tile-lv {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .tile:not(.on):hover .tile-lv,
+  .tile:not(.on):focus-within .tile-lv {
+    opacity: 0.6;
+  }
 }
 .level-select.tile-lv:focus-visible {
   outline: 2px solid var(--primary);
