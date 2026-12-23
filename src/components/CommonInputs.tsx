@@ -77,7 +77,10 @@ export function CommonInputs({ trends, trendId, onTrend, popularity, onPopularit
         </select>
       </label>
 
-      <label className="check-row" title="유동인구 곱연산 버프에 합산됩니다">
+      <label
+        className="check-row"
+        title={`유동인구 +${exact.format(manekiTrafficMul * 100)}% (곱연산 버프에 합산됩니다)`}
+      >
         <input type="checkbox" checked={maneki} onChange={(e) => onManeki(e.target.checked)} />
         <span className="field-label">마네키네코</span>
         <span className="field-help">유동인구 +{exact.format(manekiTrafficMul * 100)}%</span>
