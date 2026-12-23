@@ -36,7 +36,7 @@ export interface SkillEffect {
   condition?: Condition;
 }
 
-export const CHARACTER_GRADES = ['A', 'S-standard', 'S'] as const;
+export const CHARACTER_GRADES = ['S', 'S-standard', 'A'] as const;
 export type CharacterGrade = (typeof CHARACTER_GRADES)[number];
 
 export interface Character {

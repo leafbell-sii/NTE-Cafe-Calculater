@@ -16,9 +16,9 @@ const portraitIds = new Set(
 );
 
 describe('캐릭터 등급별 분리·정렬 및 데이터 불변식', () => {
-  it('A급, S급(상시), S급이 지정된 순서대로 분리되고 등급 내 order가 중복 없이 오름차순 정렬된다', () => {
+  it('S급, S급(상시), A급이 지정된 순서대로 분리되고 등급 내 order가 중복 없이 오름차순 정렬된다', () => {
     const groups = groupByGrade(characters, (c) => c);
-    expect(groups.map((g) => g.label)).toEqual(['A급', 'S급(상시)', 'S급']);
+    expect(groups.map((g) => g.label)).toEqual(['S급', 'S급(상시)', 'A급']);
 
     const total = groups.reduce((sum, g) => sum + g.items.length, 0);
     expect(total).toBe(characters.length);
@@ -32,7 +32,7 @@ describe('캐릭터 등급별 분리·정렬 및 데이터 불변식', () => {
     }
   });
 
-  it('전체 정렬(compareCharacter)도 A급 → S급(상시) → S급 및 order 순서를 따른다', () => {
+  it('전체 정렬(compareCharacter)도 S급 → S급(상시) → A급 및 order 순서를 따른다', () => {
     const groups = groupByGrade(characters, (c) => c);
     const expected = groups.flatMap((g) => g.items.map((c) => c.id));
     const sorted = [...characters].sort(compareCharacter).map((c) => c.id);

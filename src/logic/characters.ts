@@ -1,18 +1,18 @@
 import { CHARACTER_GRADES, type Character, type CharacterGrade } from '../types';
 
 export const GRADE_LABEL: Record<CharacterGrade, string> = {
-  A: 'A급',
-  'S-standard': 'S급(상시)',
   S: 'S급',
+  'S-standard': 'S급(상시)',
+  A: 'A급',
 };
 
 const GRADE_RANK: Record<CharacterGrade, number> = {
-  A: 0,
+  S: 0,
   'S-standard': 1,
-  S: 2,
+  A: 2,
 };
 
-/** 등급(A급 → S급(상시) → S급) 우선, 동일 등급 내에서는 order 오름차순 */
+/** 등급(S급 → S급(상시) → A급) 우선, 동일 등급 내에서는 order 오름차순 */
 export function compareCharacter(a: Character, b: Character): number {
   return GRADE_RANK[a.grade] - GRADE_RANK[b.grade] || a.order - b.order;
 }

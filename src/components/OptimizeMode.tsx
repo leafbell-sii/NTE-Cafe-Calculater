@@ -130,7 +130,16 @@ export function OptimizeMode({ data, trend, popularity, maneki, settingsSection 
       } · ${snapshot.output.stats.elapsedMs.toFixed(0)}ms`
     : undefined;
 
-  const charGroups = useMemo(() => groupByGrade(data.characters, (c) => c), [data]);
+  const [query, setQuery] = useState('');
+  const filteredCharacters = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return data.characters;
+    const compactQ = q.replace(/\s+/g, '');
+    return data.characters.filter(
+      (c) => c.name.toLowerCase().replace(/\s+/g, '').includes(compactQ) || c.id.toLowerCase().includes(compactQ),
+    );
+  }, [data, query]);
+  const charGroups = useMemo(() => groupByGrade(filteredCharacters, (c) => c), [filteredCharacters]);
   const setAll = (v: boolean) => setOwned(Object.fromEntries(data.characters.map((c) => [c.id, v])));
 
   return (
@@ -138,13 +147,32 @@ export function OptimizeMode({ data, trend, popularity, maneki, settingsSection 
       <aside className="panel inputs">
         {settingsSection}
         <section className="inputs-divider">
-          <div className="section-head">
+          <div className="section-head char-head">
             <h2>
               보유 캐릭터{' '}
               <span className="count">
                 {ownedCount}/{data.characters.length}
               </span>
             </h2>
+            <div className="char-search">
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="캐릭터 검색"
+                aria-label="캐릭터 검색"
+              />
+              {query && (
+                <button
+                  type="button"
+                  className="char-search-clear"
+                  onClick={() => setQuery('')}
+                  aria-label="검색어 지우기"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
             <div className="row-actions">
               <button className="chip-btn" onClick={() => setAll(true)}>
                 전체 선택
@@ -154,40 +182,44 @@ export function OptimizeMode({ data, trend, popularity, maneki, settingsSection 
               </button>
             </div>
           </div>
-          <div className="grade-groups">
-            {charGroups.map((g) => (
-              <div key={g.grade} className="grade-group">
-                <h3 className={`grade-head grade-${g.grade}`}>{g.label}</h3>
-                <ul className="char-grid">
-                  {g.items.map((c) => {
-                    const on = !!owned[c.id];
-                    return (
-                      <li key={c.id} className={on ? 'tile on' : 'tile'}>
-                        <label className="tile-check" title={[c.skillName, ...c.skillText].join('\n')}>
-                          <input
-                            type="checkbox"
-                            className="sr-only"
-                            checked={on}
-                            onChange={(e) => setOwned({ ...owned, [c.id]: e.target.checked })}
+          {charGroups.length === 0 ? (
+            <p className="empty-search">일치하는 캐릭터가 없습니다.</p>
+          ) : (
+            <div className="grade-groups">
+              {charGroups.map((g) => (
+                <div key={g.grade} className="grade-group">
+                  <h3 className={`grade-head grade-${g.grade}`}>{g.label}</h3>
+                  <ul className="char-grid">
+                    {g.items.map((c) => {
+                      const on = !!owned[c.id];
+                      return (
+                        <li key={c.id} className={on ? 'tile on' : 'tile'}>
+                          <label className="tile-check" title={[c.skillName, ...c.skillText].join('\n')}>
+                            <input
+                              type="checkbox"
+                              className="sr-only"
+                              checked={on}
+                              onChange={(e) => setOwned({ ...owned, [c.id]: e.target.checked })}
+                            />
+                            <Portrait id={c.id} name={c.name} />
+                            <span className="tile-name">{c.name}</span>
+                          </label>
+                          <LevelSelect
+                            className="tile-lv"
+                            max={max}
+                            value={levels[c.id]}
+                            disabled={!on}
+                            onChange={(v) => setLevels({ ...levels, [c.id]: v })}
+                            label={`${c.name} 레벨`}
                           />
-                          <Portrait id={c.id} name={c.name} />
-                          <span className="tile-name">{c.name}</span>
-                        </label>
-                        <LevelSelect
-                          className="tile-lv"
-                          max={max}
-                          value={levels[c.id]}
-                          disabled={!on}
-                          onChange={(v) => setLevels({ ...levels, [c.id]: v })}
-                          label={`${c.name} 레벨`}
-                        />
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            ))}
-          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
       </aside>
 

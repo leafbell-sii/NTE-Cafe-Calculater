@@ -335,6 +335,65 @@ code {
 .inputs-divider .section-head {
   margin-bottom: 8px;
 }
+.char-head {
+  flex-wrap: wrap;
+}
+.char-head h2 {
+  white-space: nowrap;
+}
+.char-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 110px;
+  max-width: 170px;
+  min-width: 100px;
+  margin-right: auto;
+}
+.char-search input {
+  width: 100%;
+  height: 28px;
+  padding: 0 24px 0 10px;
+  background: var(--sunken);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 12px;
+  outline: none;
+  transition: border-color var(--fast);
+}
+.char-search input::placeholder {
+  color: var(--text-3);
+}
+.char-search input:focus {
+  border-color: var(--primary);
+}
+.char-search input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+}
+.char-search-clear {
+  position: absolute;
+  right: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-3);
+  font-size: 11px;
+  cursor: pointer;
+}
+.char-search-clear:hover {
+  color: var(--text);
+}
+.empty-search {
+  margin: 16px 0 8px;
+  text-align: center;
+  color: var(--text-3);
+  font-size: 13px;
+}
 
 .section-head {
   display: flex;
@@ -628,14 +687,14 @@ select optgroup {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
-  gap: 5px;
+  grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
+  gap: 6px;
 }
 .staff-grid {
   grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 :root[data-view='mobile'] .char-grid {
-  grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
 }
 .tile {
   position: relative;
@@ -666,14 +725,14 @@ select optgroup {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  padding: 5px 3px 4px;
+  gap: 3px;
+  padding: 6px 4px 5px;
   cursor: pointer;
   user-select: none;
 }
 .tile-check .portrait {
   width: 100%;
-  max-width: 36px;
+  max-width: 44px;
   height: auto;
   aspect-ratio: 5 / 6;
 }
@@ -683,7 +742,7 @@ select optgroup {
 }
 .tile-name {
   max-width: 100%;
-  font-size: 11px;
+  font-size: 11.5px;
   line-height: 1.25;
   font-weight: 600;
   white-space: nowrap;
@@ -721,13 +780,13 @@ select optgroup {
   position: absolute;
   top: 2px;
   right: 2px;
-  height: 16px;
+  height: 17px;
   padding: 0 2px;
   border: 0;
   border-radius: 999px;
   background: var(--secondary);
   color: var(--on-secondary);
-  font-size: 9px;
+  font-size: 9.5px;
   font-weight: 700;
   line-height: 18px;
   cursor: pointer;
