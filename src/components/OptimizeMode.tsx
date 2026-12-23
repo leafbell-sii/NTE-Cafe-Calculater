@@ -194,15 +194,15 @@ export function OptimizeMode({ data, trend, popularity, maneki, settingsSection 
                       const on = !!owned[c.id];
                       return (
                         <li key={c.id} className={on ? `tile tile-${c.grade} on` : `tile tile-${c.grade}`}>
-                          <label className="tile-check" title={[c.skillName, ...c.skillText].join('\n')}>
+                          <label className="tile-check" title={[c.name, c.skillName, ...c.skillText].join('\n')}>
                             <input
                               type="checkbox"
                               className="sr-only"
+                              aria-label={c.name}
                               checked={on}
                               onChange={(e) => setOwned({ ...owned, [c.id]: e.target.checked })}
                             />
                             <Portrait id={c.id} name={c.name} />
-                            <span className="tile-name">{c.name}</span>
                           </label>
                           <LevelSelect
                             className="tile-lv"

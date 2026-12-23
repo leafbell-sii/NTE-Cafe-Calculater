@@ -705,14 +705,14 @@ select optgroup {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(58px, 1fr));
-  gap: 5px;
+  grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
+  gap: 6px;
 }
 .staff-grid {
   grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 :root[data-view='mobile'] .char-grid {
-  grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
 }
 .tile {
   --tile-accent: var(--primary);
