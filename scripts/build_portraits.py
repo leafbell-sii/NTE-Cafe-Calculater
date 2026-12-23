@@ -1,18 +1,19 @@
 # /// script
 # requires-python = ">=3.10"
-# dependencies = ["pillow>=10.0.0"]
+# dependencies = ["pillow>=10.0.0", "opencv-python-headless>=4.8,<5"]
 # ///
-"""캐릭터 초상화 일괄·단건 빌드 파이프라인.
+"""캐릭터 초상화 일괄·단건 빌드 파이프라인 (애니메이션 얼굴 자동 탐지 지원).
 
 src/assets/portraits/original_images/{id}.(webp|png|jpg|jpeg) 원본에서
-scripts/portraits.json 의 좌표(폭 1000px 기준)로 얼굴~어깨를 5:6 크롭하고,
+scripts/portraits.json 의 좌표(폭 1000px 기준) 또는 OpenCV 애니메이션 얼굴 탐지
+(scripts/lbpcascade_animeface.xml)로 얼굴 중심을 5:6 크롭하고,
 160x192 WebP로 압축해 src/assets/portraits/{id}.webp 에 저장한다.
 
 사용 예시:
   uv run scripts/build_portraits.py                # 전체 일괄 변환
   uv run scripts/build_portraits.py nitsa iroi     # 지정 캐릭터만 재변환
   uv run scripts/build_portraits.py --preview      # 전체 변환 + 검수 시트 생성(temp/portraits_preview.png)
-  uv run scripts/build_portraits.py --target-kb 15 # 목표 용량 이하로 품질 자동 조절
+  uv run scripts/build_portraits.py --redetect     # portraits.json 무시하고 얼굴 자동 재탐지
 """
 from __future__ import annotations
 
@@ -22,18 +23,22 @@ import json
 import math
 import sys
 from pathlib import Path
+import cv2
+import numpy as np
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC_DIR = ROOT / "src/assets/portraits/original_images"
 OUT_DIR = ROOT / "src/assets/portraits"
 CONFIG_PATH = ROOT / "scripts/portraits.json"
+CASCADE_PATH = ROOT / "scripts/lbpcascade_animeface.xml"
 CHARS_PATH = ROOT / "src/data/characters.json"
 DEFAULT_PREVIEW = ROOT / "temp/portraits_preview.png"
 
 OUT_W, OUT_H = 160, 192  # 5:6, 표시 크기의 2배 이상
-FACE_Y = 0.40  # 크롭 상단에서 얼굴 중심이 차지하는 비율
+FACE_Y = 0.46  # 크롭 상단에서 얼굴 중심이 차지하는 비율
 REF_WIDTH = 1000.0
+FACE_CROP_SCALE = 1.75  # 탐지된 얼굴 폭 대비 크롭 폭 배수
 SUPPORTED_EXTS = (".webp", ".png", ".jpg", ".jpeg")
 
 
@@ -47,13 +52,36 @@ def find_originals() -> dict[str, Path]:
     return files
 
 
-def estimate_crop(im: Image.Image) -> tuple[float, float, float]:
-    """portraits.json에 없는 신규 캐릭터의 얼굴 중심·크롭 폭을 알파 영역으로 자동 추정한다."""
-    w, h = im.size
+def detect_face(im: Image.Image, cascade: cv2.CascadeClassifier | None) -> tuple[float, float, float] | None:
+    """OpenCV 애니메이션 얼굴 탐지기로 폭 1000px 기준 (x, y, crop_w)를 반환한다."""
+    if cascade is None or cascade.empty():
+        return None
+    src_w, src_h = im.size
+    scale = REF_WIDTH / src_w
+    bg = Image.new("RGBA", im.size, (255, 255, 255, 255))
+    rgb = Image.alpha_composite(bg, im).convert("RGB")
+    gray = cv2.cvtColor(np.array(rgb), cv2.COLOR_RGB2GRAY)
+    gray = cv2.equalizeHist(gray)
+    # 상단 55% 영역에서 얼굴 탐색 (의상/장식 오탐 방지)
+    roi = gray[: int(src_h * 0.55), :]
+    min_side = max(40, int(src_w * 0.06))
+    faces = cascade.detectMultiScale(roi, scaleFactor=1.05, minNeighbors=3, minSize=(min_side, min_side))
+    if len(faces) == 0:
+        return None
+    fx, fy, fw, fh = max(faces, key=lambda f: int(f[2]) * int(f[3]))
+    cx = (fx + fw / 2) * scale
+    cy = (fy + fh / 2) * scale
+    crop_w = max(230.0, min(300.0, fw * scale * FACE_CROP_SCALE))
+    return cx, cy, crop_w
+
+
+def estimate_crop_fallback(im: Image.Image) -> tuple[float, float, float]:
+    """얼굴 탐지 실패 시 알파 바운딩박스 기반 상반신 중심을 추정한다."""
+    w, _ = im.size
     scale = REF_WIDTH / w
     bbox = im.getchannel("A").getbbox()
     if not bbox:
-        return 500.0, 200.0, 380.0
+        return 500.0, 220.0, 260.0
     left, top, right, bottom = bbox
     cx = ((left + right) / 2) * scale
     bbox_h = (bottom - top) * scale
@@ -61,8 +89,7 @@ def estimate_crop(im: Image.Image) -> tuple[float, float, float]:
     aspect = bbox_h / max(bbox_w, 1.0)
     y_ratio = 0.20 if aspect > 1.3 else 0.40
     cy = (top * scale) + bbox_h * y_ratio
-    crop_w = 380.0 if aspect > 1.3 else min(900.0, bbox_w * 0.9)
-    return cx, cy, crop_w
+    return cx, cy, 260.0
 
 
 def crop_with_padding(im: Image.Image, x: float, y: float, crop_w: float) -> Image.Image:
@@ -136,7 +163,6 @@ def build_preview(ids: list[str], out_path: Path) -> None:
         r, c = divmod(idx, cols)
         x0 = pad + c * cell_w
         y0 = pad + r * cell_h
-        # 타일 배경 (다크 테마 카드 톤)
         draw.rectangle([x0, y0, x0 + OUT_W, y0 + OUT_H], fill=(32, 26, 53, 255), outline=(74, 64, 104, 255))
         with Image.open(portrait_path) as im:
             rgba = im.convert("RGBA")
@@ -150,12 +176,13 @@ def build_preview(ids: list[str], out_path: Path) -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="캐릭터 초상화 빌드 파이프라인 (original_images -> portraits)")
+    parser = argparse.ArgumentParser(description="캐릭터 초상화 빌드 파이프라인 (얼굴 자동 탐지 + WebP 압축)")
     parser.add_argument("ids", nargs="*", help="변환할 캐릭터 id (생략 시 original_images 전체)")
     parser.add_argument("-q", "--quality", type=int, default=82, help="WebP 품질 1~100 (기본: 82)")
     parser.add_argument("--target-kb", type=float, help="목표 최대 용량(KB). 초과 시 품질 자동 조절")
     parser.add_argument("--min-quality", type=int, default=50, help="--target-kb 사용 시 최소 품질 (기본: 50)")
     parser.add_argument("--method", type=int, default=6, choices=range(0, 7), help="WebP 압축 레벨 0~6 (기본: 6)")
+    parser.add_argument("--redetect", action="store_true", help="portraits.json 무시하고 얼굴 자동 탐지 실행")
     parser.add_argument("--preview", action="store_true", help="검수용 격자 시트 생성 (temp/portraits_preview.png)")
     parser.add_argument("--preview-path", type=Path, default=DEFAULT_PREVIEW, help="미리보기 시트 저장 경로")
     args = parser.parse_args()
@@ -167,6 +194,7 @@ def main() -> int:
 
     config: dict[str, dict[str, float]] = json.loads(CONFIG_PATH.read_text(encoding="utf-8")) if CONFIG_PATH.exists() else {}
     char_ids = [c["id"] for c in json.loads(CHARS_PATH.read_text(encoding="utf-8"))] if CHARS_PATH.exists() else []
+    cascade = cv2.CascadeClassifier(str(CASCADE_PATH)) if CASCADE_PATH.exists() else None
 
     targets = args.ids if args.ids else sorted(originals.keys())
     OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -185,13 +213,18 @@ def main() -> int:
         total_before += before
         with Image.open(src) as opened:
             im = opened.convert("RGBA")
-            if cid in config:
+            if cid in config and not args.redetect:
                 cfg = config[cid]
                 x, y, w = float(cfg["x"]), float(cfg["y"]), float(cfg["w"])
                 auto_tag = ""
             else:
-                x, y, w = estimate_crop(im)
-                auto_tag = f" [자동추정 x={x:.0f},y={y:.0f},w={w:.0f}]"
+                detected = detect_face(im, cascade)
+                if detected is not None:
+                    x, y, w = detected
+                    auto_tag = f" [얼굴탐지 x={x:.0f},y={y:.0f},w={w:.0f}]"
+                else:
+                    x, y, w = estimate_crop_fallback(im)
+                    auto_tag = f" [폴백추정 x={x:.0f},y={y:.0f},w={w:.0f}]"
 
             cropped = crop_with_padding(im, x, y, w)
 
@@ -213,7 +246,6 @@ def main() -> int:
         ratio = (1 - total_after / total_before) * 100
         print(f"합계: {total_before / 1024:.1f}KB -> {total_after / 1024:.1f}KB ({ratio:.1f}% 절감)")
 
-    # characters.json 대비 누락/미사용 체크
     if char_ids and not args.ids:
         missing_orig = [cid for cid in char_ids if cid not in originals]
         unused_orig = [cid for cid in originals if cid not in char_ids]
