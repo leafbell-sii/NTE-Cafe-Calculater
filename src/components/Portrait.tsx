@@ -1,4 +1,4 @@
-// 초상화는 scripts/make_portraits.py 로 원본에서 잘라 생성한다.
+// 초상화는 uv run scripts/build_portraits.py 로 original_images에서 생성한다.
 const urls = import.meta.glob<string>('../assets/portraits/*.webp', {
   eager: true,
   query: '?url',

@@ -20,7 +20,7 @@ NTE 「별미 카페」 시간당 수익 계산·최적화 정적 웹 앱 (Vite 
 ## 데이터 추가 체크리스트 (캐릭터·음식)
 - 기존 항목 순서를 유지하고 새 항목은 배열 끝에 추가한다.
 - 캐릭터는 `grade`(`A` / `S-standard` / `S`)와 동일 등급 내 중복 없는 `order`(1부터 시작)를 지정한다.
-- 초상화는 `src/assets/portraits/{id}.webp`로 두면 `Portrait.tsx`에서 `id`로 자동 연결된다. 규격은 `160×192`(5:6, WebP quality 82, 약 10~15KB)이며 단건 변환은 `uv run scripts/convert_portrait.py`, 용량 압축은 `uv run scripts/compress_webp.py`, 일괄 변환은 `scripts/make_portraits.py`를 사용한다.
+- 초상화 원본은 `src/assets/portraits/original_images/{id}.webp`에 두고 `uv run scripts/build_portraits.py`로 `160×192`(5:6, WebP quality 82, 약 8~15KB) 초상화를 생성한다. 크롭 좌표 미세 조정은 `scripts/portraits.json`, 일괄 검수는 `--preview` 옵션을 사용한다. `Portrait.tsx`가 `src/assets/portraits/{id}.webp`를 `id`로 자동 연결한다.
 - `npm test`로 Zod 스키마·참조·정렬·초상화 존재 여부를 검증한다.
 
 ## 명령어
